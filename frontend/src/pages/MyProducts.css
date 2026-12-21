@@ -1,0 +1,408 @@
+/* ========================================
+MY PRODUCTS PAGE
+======================================== */
+
+.my-products-page {
+min-height: 80vh;
+padding: 50px 7%;
+background: #f8fafc;
+}
+
+.my-products-container {
+max-width: 1200px;
+margin: auto;
+}
+
+.my-products-container h1 {
+font-size: 32px;
+color: #172554;
+margin-bottom: 10px;
+}
+
+.my-products-subtitle {
+color: #64748b;
+margin-bottom: 35px;
+}
+
+/* ========================================
+PRODUCT GRID AND CARD
+======================================== */
+
+.my-products-grid {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+gap: 25px;
+}
+
+.my-product-card {
+background: white;
+border-radius: 12px;
+overflow: hidden;
+box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.my-product-card:hover {
+transform: translateY(-4px);
+box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+}
+
+.my-product-image {
+width: 100%;
+height: 210px;
+object-fit: cover;
+}
+
+.my-product-details {
+padding: 20px;
+text-align: center;
+}
+
+.my-product-details h2 {
+font-size: 20px;
+margin-bottom: 12px;
+color: #1e293b;
+}
+
+/* ========================================
+PRODUCT STATUS BADGES
+======================================== */
+
+.product-status-badge {
+display: inline-block;
+padding: 6px 16px;
+border-radius: 20px;
+font-size: 13px;
+font-weight: 700;
+margin-bottom: 10px;
+letter-spacing: 0.3px;
+}
+
+.available-badge {
+background: #dcfce7;
+color: #15803d;
+border: 1px solid #86efac;
+}
+
+.sold-badge {
+background: #fee2e2;
+color: #dc2626;
+border: 1px solid #fca5a5;
+}
+
+/* ========================================
+PRODUCT DETAILS
+======================================== */
+
+.my-product-category {
+color: #64748b;
+margin-bottom: 12px;
+}
+
+.my-product-details h3 {
+color: #16a34a;
+font-size: 23px;
+margin-bottom: 12px;
+}
+
+.my-product-details p {
+margin-bottom: 10px;
+}
+
+.my-product-description {
+color: #64748b;
+font-size: 14px;
+}
+
+/* ========================================
+VIEW PRODUCT BUTTON
+======================================== */
+
+.view-product-btn,
+.add-product-btn {
+display: inline-block;
+background: #2563eb;
+color: white;
+text-decoration: none;
+padding: 11px 18px;
+border-radius: 6px;
+margin-top: 12px;
+transition: background 0.2s ease;
+}
+
+.view-product-btn:hover,
+.add-product-btn:hover {
+background: #1d4ed8;
+}
+
+/* ========================================
+MARK AS SOLD / AVAILABLE BUTTONS
+======================================== */
+
+.mark-sold-btn,
+.mark-available-btn {
+display: inline-block;
+padding: 11px 16px;
+margin: 12px 0 0 8px;
+border: none;
+border-radius: 7px;
+font-size: 14px;
+font-weight: 600;
+cursor: pointer;
+transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.mark-sold-btn {
+background: #fee2e2;
+color: #dc2626;
+}
+
+.mark-sold-btn:hover {
+background: #fecaca;
+transform: translateY(-2px);
+}
+
+.mark-available-btn {
+background: #dcfce7;
+color: #15803d;
+}
+
+.mark-available-btn:hover {
+background: #bbf7d0;
+transform: translateY(-2px);
+}
+
+.mark-sold-btn:disabled,
+.mark-available-btn:disabled {
+opacity: 0.6;
+cursor: not-allowed;
+transform: none;
+}
+
+/* ========================================
+EDIT AND DELETE BUTTONS
+======================================== */
+
+.product-management-buttons {
+display: flex;
+gap: 12px;
+margin-top: 15px;
+}
+
+.edit-product-btn,
+.delete-product-btn {
+flex: 1;
+padding: 10px;
+border: none;
+border-radius: 6px;
+color: white;
+font-size: 15px;
+cursor: pointer;
+transition: background 0.2s ease;
+}
+
+.edit-product-btn {
+background: #f59e0b;
+}
+
+.edit-product-btn:hover {
+background: #d97706;
+}
+
+.delete-product-btn {
+background: #ef4444;
+}
+
+.delete-product-btn:hover {
+background: #dc2626;
+}
+
+.edit-product-btn:disabled,
+.delete-product-btn:disabled {
+opacity: 0.6;
+cursor: not-allowed;
+}
+
+/* ========================================
+EMPTY PRODUCTS
+======================================== */
+
+.empty-products {
+text-align: center;
+background: white;
+padding: 60px 20px;
+border-radius: 12px;
+}
+
+.empty-products h2 {
+margin-bottom: 12px;
+}
+
+.empty-products p {
+color: #64748b;
+margin-bottom: 15px;
+}
+
+.my-products-message {
+text-align: center;
+padding: 60px;
+}
+
+.my-products-error {
+color: #dc2626;
+background: #fee2e2;
+padding: 12px;
+border-radius: 6px;
+margin-bottom: 20px;
+text-align: center;
+}
+
+/* ========================================
+EDIT PRODUCT POPUP
+======================================== */
+
+.edit-product-overlay {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(15, 23, 42, 0.65);
+display: flex;
+justify-content: center;
+align-items: center;
+padding: 20px;
+z-index: 1000;
+overflow-y: auto;
+}
+
+/* ========================================
+EDIT PRODUCT FORM
+======================================== */
+
+.edit-product-modal {
+background: white;
+width: 100%;
+max-width: 500px;
+padding: 30px;
+border-radius: 12px;
+max-height: 90vh;
+overflow-y: auto;
+}
+
+.edit-product-modal h2 {
+color: #172554;
+margin-bottom: 20px;
+text-align: center;
+}
+
+.edit-product-modal form {
+display: flex;
+flex-direction: column;
+}
+
+.edit-product-modal label {
+margin-bottom: 7px;
+margin-top: 12px;
+color: #334155;
+font-weight: 600;
+}
+
+.edit-product-modal input,
+.edit-product-modal select,
+.edit-product-modal textarea {
+width: 100%;
+padding: 11px;
+border: 1px solid #cbd5e1;
+border-radius: 6px;
+font-size: 15px;
+outline: none;
+}
+
+.edit-product-modal input:focus,
+.edit-product-modal select:focus,
+.edit-product-modal textarea:focus {
+border-color: #2563eb;
+}
+
+.edit-product-modal textarea {
+min-height: 90px;
+resize: vertical;
+}
+
+/* ========================================
+SAVE AND CANCEL BUTTONS
+======================================== */
+
+.edit-product-buttons {
+display: flex;
+gap: 12px;
+margin-top: 25px;
+}
+
+.save-product-btn,
+.cancel-edit-btn {
+flex: 1;
+padding: 12px;
+border: none;
+border-radius: 6px;
+color: white;
+font-size: 15px;
+cursor: pointer;
+}
+
+.save-product-btn {
+background: #16a34a;
+}
+
+.save-product-btn:hover {
+background: #15803d;
+}
+
+.cancel-edit-btn {
+background: #64748b;
+}
+
+.cancel-edit-btn:hover {
+background: #475569;
+}
+
+.save-product-btn:disabled,
+.cancel-edit-btn:disabled {
+opacity: 0.6;
+cursor: not-allowed;
+}
+
+/* ========================================
+MOBILE RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 600px) {
+
+
+.my-products-page {
+    padding: 30px 5%;
+}
+
+.my-products-container h1 {
+    font-size: 26px;
+}
+
+.edit-product-modal {
+    padding: 20px;
+}
+
+.product-management-buttons {
+    gap: 8px;
+}
+
+.mark-sold-btn,
+.mark-available-btn {
+    margin-left: 0;
+    margin-top: 10px;
+}
+
+.my-product-details {
+    padding: 15px;
+}
+}

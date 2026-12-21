@@ -1,0 +1,217 @@
+/* Notifications Page */
+
+.notifications-container {
+  max-width: 1000px;
+  margin: 50px auto;
+  padding: 25px;
+  min-height: 60vh;
+}
+
+/* Header */
+
+.notifications-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 15px;
+}
+
+.notifications-header h2 {
+  font-size: 28px;
+  color: #222;
+  margin-bottom: 8px;
+}
+
+.notifications-header p {
+  color: #666;
+  font-size: 15px;
+}
+
+/* Mark All Button */
+
+.mark-all-btn {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.3s;
+}
+
+.mark-all-btn:hover {
+  background: #1d4ed8;
+}
+
+/* Notification List */
+
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Notification Card */
+
+.notification-card {
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+  transition: 0.3s;
+}
+
+.notification-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Unread Notification */
+
+.notification-card.unread {
+  background: #eff6ff;
+  border-left: 5px solid #2563eb;
+}
+
+/* Read Notification */
+
+.notification-card.read {
+  background: #fff;
+  border-left: 5px solid #d1d5db;
+}
+
+.notification-content h3 {
+  color: #222;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.notification-content p {
+  color: #555;
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.notification-product {
+  font-weight: 600;
+}
+
+.notification-content small {
+  display: block;
+  color: #888;
+  margin-top: 10px;
+}
+
+/* Action Buttons */
+
+.notification-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.view-product-btn {
+  text-decoration: none;
+  background: #16a34a;
+  color: white;
+  padding: 9px 15px;
+  border-radius: 6px;
+  font-size: 13px;
+  transition: 0.3s;
+}
+
+.view-product-btn:hover {
+  background: #15803d;
+}
+
+.mark-read-btn {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 9px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.mark-read-btn:hover {
+  background: #1d4ed8;
+}
+
+.read-label {
+  color: #16a34a;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Empty Notifications */
+
+.no-notifications {
+  text-align: center;
+  background: #f9fafb;
+  padding: 60px 20px;
+  border-radius: 12px;
+  border: 1px dashed #d1d5db;
+}
+
+.no-notifications h3 {
+  font-size: 23px;
+  color: #333;
+  margin-bottom: 15px;
+}
+
+.no-notifications p {
+  color: #666;
+  margin-bottom: 22px;
+  line-height: 1.6;
+}
+
+.no-notifications a {
+  display: inline-block;
+  background: #2563eb;
+  color: white;
+  text-decoration: none;
+  padding: 11px 20px;
+  border-radius: 7px;
+}
+
+.no-notifications a:hover {
+  background: #1d4ed8;
+}
+
+/* Error Message */
+
+.notification-error {
+  color: #dc2626;
+  background: #fee2e2;
+  padding: 12px;
+  border-radius: 7px;
+  margin-bottom: 20px;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 600px) {
+  .notifications-container {
+    margin: 25px auto;
+    padding: 15px;
+  }
+
+  .notifications-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .notifications-header h2 {
+    font-size: 23px;
+  }
+
+  .notification-card {
+    padding: 16px;
+  }
+}
