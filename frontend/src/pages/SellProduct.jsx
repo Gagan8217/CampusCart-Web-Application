@@ -56,7 +56,7 @@ function SellProduct() {
       productData.append("image", image);
 
       // Send product details with JWT token
-      const response = await fetch("https://campuscart-backend-gf9fb.onrender.com/api/products", {
+      const response = await fetch("https://campuscart-backend-gfgb.onrender.com/api/products", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`

@@ -14,7 +14,7 @@ function Notifications() {
   const fetchNotifications = async () => {
     try {
       const response = await fetch(
-        "https://campuscart-backend-gf9fb.onrender.com/api/notifications",
+        "https://campuscart-backend-gfgb.onrender.com/api/notifications",
         {
           headers: {
             Authorization: "Bearer " + token
@@ -47,7 +47,7 @@ function Notifications() {
   const markAsRead = async (notificationId) => {
     try {
       const response = await fetch(
-        `https://campuscart-backend-gf9fb.onrender.com/api/notifications/${notificationId}/read`,
+        `https://campuscart-backend-gfgb.onrender.com/api/notifications/${notificationId}/read`,
         {
           method: "PUT",
           headers: {
@@ -73,7 +73,7 @@ function Notifications() {
   const markAllAsRead = async () => {
     try {
       const response = await fetch(
-        "https://campuscart-backend-gf9fb.onrender.com/api/notifications/read-all",
+        "https://campuscart-backend-gfgb.onrender.com/api/notifications/read-all",
         {
           method: "PUT",
           headers: {

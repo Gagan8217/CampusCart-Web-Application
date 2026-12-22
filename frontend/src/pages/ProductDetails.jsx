@@ -30,7 +30,7 @@ function ProductDetails() {
     async function fetchProduct() {
       try {
         const response = await fetch(
-          `https://campuscart-backend-gf9fb.onrender.com/api/products/${id}`
+          `https://campuscart-backend-gfgb.onrender.com/api/products/${id}`
         );
 
         if (!response.ok) {
@@ -54,7 +54,7 @@ function ProductDetails() {
   async function fetchReviews() {
     try {
       const response = await fetch(
-        `https://campuscart-backend-gf9fb.onrender.com/api/products/${id}/reviews`
+        `https://campuscart-backend-gfgb.onrender.com/api/products/${id}/reviews`
       );
 
       if (!response.ok) {
@@ -96,7 +96,7 @@ function ProductDetails() {
       setReviewMessage("");
 
       const response = await fetch(
-        `https://campuscart-backend-gf9fb.onrender.com/api/products/${id}/reviews`,
+        `https://campuscart-backend-gfgb.onrender.com/api/products/${id}/reviews`,
         {
           method: "POST",
           headers: {

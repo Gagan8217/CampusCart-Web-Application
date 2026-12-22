@@ -12,7 +12,7 @@ function Products() {
     async function fetchProducts() {
       try {
         const response = await fetch(
-          "https://campuscart-backend-gf9fb.onrender.com/api/products"
+          "https://campuscart-backend-gfgb.onrender.com/api/products"
         );
 
         if (!response.ok) {

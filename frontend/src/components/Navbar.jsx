@@ -29,7 +29,7 @@ function Navbar() {
                 }
 
                 // Fetch student notification count
-                fetch("https://campuscart-backend-gf9fb.onrender.com/api/notifications", {
+                fetch("https://campuscart-backend-gfgb.onrender.com/api/notifications", {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }

@@ -25,7 +25,7 @@ function Wishlist() {
       }
 
       const response = await fetch(
-        "https://campuscart-backend-gf9fb.onrender.com/api/wishlist",
+        "https://campuscart-backend-gfgb.onrender.com/api/wishlist",
         {
           method: "GET",
           headers: {
@@ -58,7 +58,7 @@ function Wishlist() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `https://campuscart-backend-gf9fb.onrender.com/api/wishlist/${productId}`,
+        `https://campuscart-backend-gfgb.onrender.com/api/wishlist/${productId}`,
         {
           method: "DELETE",
           headers: {
