@@ -29,7 +29,7 @@ function Navbar() {
                 }
 
                 // Fetch student notification count
-                fetch("http://localhost:5000/api/notifications", {
+                fetch("https://campuscart-backend-gf9fb.onrender.com/api/notifications", {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }

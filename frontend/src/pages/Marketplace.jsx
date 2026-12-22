@@ -39,7 +39,7 @@ function Marketplace() {
     async function fetchProducts() {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/products"
+          "https://campuscart-backend-gf9fb.onrender.com/api/products"
         );
 
         if (!response.ok) {
@@ -78,7 +78,7 @@ function Marketplace() {
 
       try {
         const response = await fetch(
-          "http://localhost:5000/api/wishlist",
+          "https://campuscart-backend-gf9fb.onrender.com/api/wishlist",
           {
             method: "GET",
             headers: {
@@ -134,7 +134,7 @@ function Marketplace() {
       setWishlistMessage("");
 
       const response = await fetch(
-        `http://localhost:5000/api/wishlist/${productId}`,
+        `https://campuscart-backend-gf9fb.onrender.com/api/wishlist/${productId}`,
         {
           method: "POST",
           headers: {

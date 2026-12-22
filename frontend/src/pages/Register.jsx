@@ -42,7 +42,7 @@ function Register() {
       setLoading(true);
 
       // Send registration details to backend
-      const response = await fetch("http://localhost:5000/api/register", {
+      const response = await fetch("https://campuscart-backend-gf9fb.onrender.com/api/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"

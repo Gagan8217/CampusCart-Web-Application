@@ -56,7 +56,7 @@ function AdminDashboard() {
             }
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/dashboard",
+                "https://campuscart-backend-gf9fb.onrender.com/api/admin/dashboard",
                 {
                     method: "GET",
                     headers: {
@@ -113,7 +113,7 @@ function AdminDashboard() {
             }
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/users",
+                "https://campuscart-backend-gf9fb.onrender.com/api/admin/users",
                 {
                     method: "GET",
                     headers: {
@@ -170,7 +170,7 @@ function AdminDashboard() {
             }
 
             const response = await fetch(
-                "http://localhost:5000/api/admin/products",
+                "https://campuscart-backend-gf9fb.onrender.com/api/admin/products",
                 {
                     method: "GET",
                     headers: {
@@ -308,7 +308,7 @@ function AdminDashboard() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `http://localhost:5000/api/admin/users/${student._id}/status`,
+                `https://campuscart-backend-gf9fb.onrender.com/api/admin/users/${student._id}/status`,
                 {
                     method: "PATCH",
                     headers: {
@@ -379,7 +379,7 @@ function AdminDashboard() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `http://localhost:5000/api/admin/products/${productId}`,
+                `https://campuscart-backend-gf9fb.onrender.com/api/admin/products/${productId}`,
                 {
                     method: "DELETE",
                     headers: {

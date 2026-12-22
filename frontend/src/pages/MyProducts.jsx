@@ -25,7 +25,7 @@ function MyProducts() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        "http://localhost:5000/api/my-products",
+        "https://campuscart-backend-gf9fb.onrender.com/api/my-products",
         {
           method: "GET",
           headers: {
@@ -70,7 +70,7 @@ function MyProducts() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:5000/api/products/${product._id}/status`,
+        `https://campuscart-backend-gf9fb.onrender.com/api/products/${product._id}/status`,
         {
           method: "PUT",
           headers: {
@@ -157,7 +157,7 @@ function MyProducts() {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/products/${editingProduct._id}`,
+        `https://campuscart-backend-gf9fb.onrender.com/api/products/${editingProduct._id}`,
         {
           method: "PUT",
           headers: {
@@ -203,7 +203,7 @@ function MyProducts() {
       const token = localStorage.getItem("token");
 
       const response = await fetch(
-        `http://localhost:5000/api/products/${productId}`,
+        `https://campuscart-backend-gf9fb.onrender.com/api/products/${productId}`,
         {
           method: "DELETE",
           headers: {
