@@ -1,6 +1,42 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+// Local backend for testing
+const API_URL = "https://campuscart-backend-gfgb.onrender.com";
+
+async function apiRequest(url, options) {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 20000);
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Request failed.");
+    }
+
+    return data;
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(
+        "Request timed out. Check whether your backend is running."
+      );
+    }
+
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function Login() {
   const navigate = useNavigate();
 
@@ -15,19 +51,15 @@ function Login() {
   const [messageType, setMessageType] = useState("error");
   const [loading, setLoading] = useState(false);
 
-  // ========================================
   // NORMAL LOGIN
-  // ========================================
-
   const handleLogin = async (e) => {
     e.preventDefault();
-
     setMessage("");
 
     try {
       setLoading(true);
 
-      const response = await fetch("https://campuscart-backend-gfgb.onrender.com/api/login", {
+      const data = await apiRequest(`${API_URL}/api/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -37,12 +69,6 @@ function Login() {
           password
         })
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Login failed.");
-      }
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
@@ -61,43 +87,42 @@ function Login() {
     } catch (error) {
       setMessage(error.message || "Unable to connect to server.");
       setMessageType("error");
-
     } finally {
       setLoading(false);
     }
   };
 
-  // ========================================
   // SEND PASSWORD RESET OTP
-  // ========================================
-
   const handleSendOTP = async (e) => {
     e.preventDefault();
 
     setMessage("");
 
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      setMessage("Please enter your registered email.");
+      setMessageType("error");
+      return;
+    }
+
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "https://campuscart-backend-gfgb.onrender.com/api/password/forgot",
+      const data = await apiRequest(
+        `${API_URL}/api/password/forgot`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            email
+            email: cleanEmail
           })
         }
       );
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to send OTP.");
-      }
-
+      setEmail(cleanEmail);
       setView("reset");
       setMessage(data.message);
       setMessageType("success");
@@ -105,16 +130,12 @@ function Login() {
     } catch (error) {
       setMessage(error.message || "Unable to send OTP.");
       setMessageType("error");
-
     } finally {
       setLoading(false);
     }
   };
 
-  // ========================================
   // VERIFY OTP AND RESET PASSWORD
-  // ========================================
-
   const handleResetPassword = async (e) => {
     e.preventDefault();
 
@@ -135,8 +156,8 @@ function Login() {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "https://campuscart-backend-gfgb.onrender.com/api/password/reset",
+      const data = await apiRequest(
+        `${API_URL}/api/password/reset`,
         {
           method: "POST",
           headers: {
@@ -149,12 +170,6 @@ function Login() {
           })
         }
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Password reset failed.");
-      }
 
       setPassword("");
       setOtp("");
@@ -169,16 +184,12 @@ function Login() {
     } catch (error) {
       setMessage(error.message || "Password reset failed.");
       setMessageType("error");
-
     } finally {
       setLoading(false);
     }
   };
 
-  // ========================================
   // RETURN TO LOGIN
-  // ========================================
-
   const goToLogin = () => {
     setView("login");
     setMessage("");
@@ -187,26 +198,22 @@ function Login() {
     setConfirmPassword("");
   };
 
-  // ========================================
-  // UI
-  // ========================================
-
   return (
     <div className="auth-container">
-
       <div className="auth-box">
 
-        <h1>Campus<span>Cart</span></h1>
+        <h1>
+          Campus<span>Cart</span>
+        </h1>
 
+        {/* LOGIN PAGE */}
         {view === "login" && (
-
           <>
             <h2>Welcome Back!</h2>
 
             <p>Login to your campus marketplace account.</p>
 
             <form onSubmit={handleLogin}>
-
               <label>College Email</label>
 
               <input
@@ -227,7 +234,10 @@ function Login() {
                 required
               />
 
-              <div style={{ textAlign: "right", marginBottom: "15px" }}>
+              <div style={{
+                textAlign: "right",
+                marginBottom: "15px"
+              }}>
                 <button
                   type="button"
                   onClick={() => {
@@ -258,7 +268,6 @@ function Login() {
               <button type="submit" disabled={loading}>
                 {loading ? "Logging in..." : "Login"}
               </button>
-
             </form>
 
             <p className="auth-link">
@@ -266,18 +275,18 @@ function Login() {
               <Link to="/register"> Register</Link>
             </p>
           </>
-
         )}
 
+        {/* FORGOT PASSWORD PAGE */}
         {view === "forgot" && (
-
           <>
             <h2>Forgot Password?</h2>
 
-            <p>Enter your registered email to receive a password reset OTP.</p>
+            <p>
+              Enter your registered email to receive a password reset OTP.
+            </p>
 
             <form onSubmit={handleSendOTP}>
-
               <label>Registered Email</label>
 
               <input
@@ -299,7 +308,6 @@ function Login() {
               <button type="submit" disabled={loading}>
                 {loading ? "Sending OTP..." : "Send OTP"}
               </button>
-
             </form>
 
             <p className="auth-link">
@@ -317,18 +325,16 @@ function Login() {
               </button>
             </p>
           </>
-
         )}
 
+        {/* RESET PASSWORD PAGE */}
         {view === "reset" && (
-
           <>
             <h2>Reset Password</h2>
 
             <p>Enter the OTP sent to your registered email.</p>
 
             <form onSubmit={handleResetPassword}>
-
               <label>Registered Email</label>
 
               <input
@@ -386,7 +392,6 @@ function Login() {
               <button type="submit" disabled={loading}>
                 {loading ? "Resetting Password..." : "Reset Password"}
               </button>
-
             </form>
 
             <p className="auth-link">
@@ -404,7 +409,6 @@ function Login() {
               </button>
             </p>
           </>
-
         )}
 
         <Link to="/" className="back-home">
@@ -412,7 +416,6 @@ function Login() {
         </Link>
 
       </div>
-
     </div>
   );
 }

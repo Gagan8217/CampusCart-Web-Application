@@ -11,3 +11,5 @@ frontend/.env
 dist/
 build/
 *.log
+# Google OAuth credentials
+credentials/

@@ -1,7 +1,9 @@
 const express = require("express");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
-const nodemailer = require("nodemailer");
+const fs = require("fs");
+const path = require("path");
+const { google } = require("googleapis");
 
 const User = require("../models/User");
 const PasswordReset = require("../models/PasswordReset");
@@ -17,24 +19,138 @@ const RESEND_COOLDOWN = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
 // ========================================
-// GMAIL SMTP CONFIGURATION
+// GMAIL OAUTH CONFIGURATION
 // ========================================
 
-const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    requireTLS: true,
+const CREDENTIALS_PATH = path.join(
+    __dirname,
+    "..",
+    "..",
+    "credentials",
+    "oauth-client.json"
+);
 
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_APP_PASSWORD
-    },
+const TOKEN_PATH = path.join(
+    __dirname,
+    "..",
+    "..",
+    "credentials",
+    "gmail-token.json"
+);
 
-    tls: {
-        minVersion: "TLSv1.2"
+let gmailClient = null;
+
+function getGmailClient() {
+    if (gmailClient) {
+        return gmailClient;
     }
-});
+
+    let clientId;
+    let clientSecret;
+    let refreshToken;
+    let redirectUri;
+
+    // Render environment variables
+    if (
+        process.env.GMAIL_CLIENT_ID &&
+        process.env.GMAIL_CLIENT_SECRET &&
+        process.env.GMAIL_REFRESH_TOKEN
+    ) {
+        clientId = process.env.GMAIL_CLIENT_ID;
+        clientSecret = process.env.GMAIL_CLIENT_SECRET;
+        refreshToken = process.env.GMAIL_REFRESH_TOKEN;
+    }
+
+    // Local development JSON files
+    else {
+        if (!fs.existsSync(CREDENTIALS_PATH)) {
+            throw new Error("OAuth client credentials file not found.");
+        }
+
+        if (!fs.existsSync(TOKEN_PATH)) {
+            throw new Error("Gmail OAuth token file not found.");
+        }
+
+        const credentials = JSON.parse(
+            fs.readFileSync(CREDENTIALS_PATH, "utf8")
+        );
+
+        const oauthCredentials =
+            credentials.installed || credentials.web;
+
+        if (!oauthCredentials) {
+            throw new Error("Invalid OAuth client credentials.");
+        }
+
+        const tokens = JSON.parse(
+            fs.readFileSync(TOKEN_PATH, "utf8")
+        );
+
+        clientId = oauthCredentials.client_id;
+        clientSecret = oauthCredentials.client_secret;
+        redirectUri = oauthCredentials.redirect_uris?.[0];
+        refreshToken = tokens.refresh_token;
+    }
+
+    if (!refreshToken) {
+        throw new Error("Gmail refresh token is missing.");
+    }
+
+    const oauth2Client = new google.auth.OAuth2(
+        clientId,
+        clientSecret,
+        redirectUri
+    );
+
+    oauth2Client.setCredentials({
+        refresh_token: refreshToken
+    });
+
+    gmailClient = google.gmail({
+        version: "v1",
+        auth: oauth2Client
+    });
+
+    return gmailClient;
+}
+
+// ========================================
+// SEND EMAIL THROUGH GMAIL API
+// ========================================
+
+async function sendOTPEmail(to, subject, message) {
+    const gmail = getGmailClient();
+
+    const from = process.env.EMAIL_USER;
+
+    if (!from) {
+        throw new Error("EMAIL_USER is not configured.");
+    }
+
+    const emailLines = [
+        `From: CampusCart <${from}>`,
+        `To: ${to}`,
+        `Subject: ${subject}`,
+        "MIME-Version: 1.0",
+        'Content-Type: text/plain; charset="UTF-8"',
+        "Content-Transfer-Encoding: base64",
+        "",
+        Buffer.from(message, "utf8").toString("base64")
+    ];
+
+    const rawMessage = emailLines.join("\r\n");
+
+    const encodedMessage = Buffer
+        .from(rawMessage, "utf8")
+        .toString("base64url");
+
+    await gmail.users.messages.send({
+        userId: "me",
+        requestBody: {
+            raw: encodedMessage
+        }
+    });
+}
 
 // ========================================
 // GENERATE OTP
@@ -82,10 +198,7 @@ router.post("/forgot", async (req, res) => {
             });
         }
 
-        if (
-            !process.env.EMAIL_USER ||
-            !process.env.EMAIL_APP_PASSWORD
-        ) {
+        if (!process.env.EMAIL_USER) {
             return res.status(503).json({
                 message: "Email service is not configured."
             });
@@ -93,14 +206,13 @@ router.post("/forgot", async (req, res) => {
 
         const user = await User.findOne({ email });
 
-        // Do not reveal whether an account exists.
         if (!user || user.isActive === false) {
             return res.status(200).json({
                 message: genericMessage
             });
         }
 
-        // Check resend cooldown.
+        // Check resend cooldown
         const existingReset = await PasswordReset.findOne({ email });
 
         if (
@@ -114,11 +226,11 @@ router.post("/forgot", async (req, res) => {
             });
         }
 
-        // Generate and hash OTP.
+        // Generate and hash OTP
         const otp = generateOTP();
         const otpHash = hashOTP(email, otp);
 
-        // Save OTP details in MongoDB.
+        // Save OTP in MongoDB
         await PasswordReset.findOneAndUpdate(
             { email },
             {
@@ -134,14 +246,9 @@ router.post("/forgot", async (req, res) => {
             }
         );
 
-        // Send OTP through Gmail.
+        // Send OTP using Gmail API
         try {
-            await transporter.sendMail({
-                from: process.env.EMAIL_USER,
-                to: email,
-                subject: "CampusCart Password Reset OTP",
-
-                text: `
+            const emailMessage = `
 Hello ${user.name},
 
 Your CampusCart password reset OTP is:
@@ -155,8 +262,13 @@ Do not share this OTP with anyone.
 If you did not request a password reset, please ignore this email.
 
 CampusCart Team
-                `
-            });
+            `;
+
+            await sendOTPEmail(
+                email,
+                "CampusCart Password Reset OTP",
+                emailMessage
+            );
 
         } catch (emailError) {
             await PasswordReset.deleteOne({
@@ -167,14 +279,14 @@ CampusCart Team
             throw emailError;
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             message: genericMessage
         });
 
     } catch (error) {
         console.error("SEND OTP ERROR:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             message: "Unable to send OTP. Please try again later."
         });
     }
@@ -194,7 +306,6 @@ router.post("/reset", async (req, res) => {
 
         const newPassword = String(req.body.newPassword || "");
 
-        // Validate input.
         if (
             !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
             !/^\d{6}$/.test(otp) ||
@@ -207,7 +318,6 @@ router.post("/reset", async (req, res) => {
             });
         }
 
-        // Find OTP record.
         const resetRecord = await PasswordReset.findOne({ email });
 
         if (!resetRecord) {
@@ -217,7 +327,7 @@ router.post("/reset", async (req, res) => {
             });
         }
 
-        // Check OTP expiry.
+        // Check expiry
         if (resetRecord.expiresAt <= new Date()) {
             await PasswordReset.deleteOne({ email });
 
@@ -227,7 +337,7 @@ router.post("/reset", async (req, res) => {
             });
         }
 
-        // Check maximum attempts.
+        // Check maximum attempts
         if (resetRecord.attempts >= MAX_ATTEMPTS) {
             await PasswordReset.deleteOne({ email });
 
@@ -237,7 +347,7 @@ router.post("/reset", async (req, res) => {
             });
         }
 
-        // Verify OTP securely.
+        // Verify OTP securely
         const enteredHash = hashOTP(email, otp);
 
         const storedBuffer = Buffer.from(
@@ -267,7 +377,7 @@ router.post("/reset", async (req, res) => {
             });
         }
 
-        // Find registered student.
+        // Find registered student
         const user = await User.findOne({ email });
 
         if (!user || user.isActive === false) {
@@ -278,15 +388,15 @@ router.post("/reset", async (req, res) => {
             });
         }
 
-        // Hash and update new password.
+        // Update password
         user.password = await bcrypt.hash(newPassword, 10);
 
         await user.save();
 
-        // Delete OTP after successful reset.
+        // Delete OTP after successful reset
         await PasswordReset.deleteOne({ email });
 
-        res.status(200).json({
+        return res.status(200).json({
             message:
                 "Password reset successful! Please login with your new password."
         });
@@ -294,7 +404,7 @@ router.post("/reset", async (req, res) => {
     } catch (error) {
         console.error("PASSWORD RESET ERROR:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             message:
                 "Password reset failed. Please try again."
         });
