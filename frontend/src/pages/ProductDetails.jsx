@@ -21,16 +21,26 @@ function ProductDetails() {
   const [reviewMessage, setReviewMessage] = useState("");
 
   const token = localStorage.getItem("token");
-  const loggedInUser = JSON.parse(
-    localStorage.getItem("user") || "null"
-  );
 
-  // Fetch product details
+  let loggedInUser = null;
+
+  try {
+    loggedInUser = JSON.parse(
+      localStorage.getItem("user") || "null"
+    );
+  } catch {
+    loggedInUser = null;
+  }
+
+  // ========================================
+  // FETCH PRODUCT DETAILS
+  // ========================================
+
   useEffect(() => {
     async function fetchProduct() {
       try {
         const response = await fetch(
-          `https://campuscart-backend-gfgb.onrender.com/api/products/${id}`
+          `http://localhost:5000/api/products/${id}`
         );
 
         if (!response.ok) {
@@ -50,11 +60,14 @@ function ProductDetails() {
     fetchProduct();
   }, [id]);
 
-  // Fetch product reviews
+  // ========================================
+  // FETCH PRODUCT REVIEWS
+  // ========================================
+
   async function fetchReviews() {
     try {
       const response = await fetch(
-        `https://campuscart-backend-gfgb.onrender.com/api/products/${id}/reviews`
+        `http://localhost:5000/api/products/${id}/reviews`
       );
 
       if (!response.ok) {
@@ -76,7 +89,10 @@ function ProductDetails() {
     fetchReviews();
   }, [id]);
 
-  // Submit a review
+  // ========================================
+  // SUBMIT A REVIEW
+  // ========================================
+
   async function handleReviewSubmit(e) {
     e.preventDefault();
 
@@ -96,7 +112,7 @@ function ProductDetails() {
       setReviewMessage("");
 
       const response = await fetch(
-        `https://campuscart-backend-gfgb.onrender.com/api/products/${id}/reviews`,
+        `http://localhost:5000/api/products/${id}/reviews`,
         {
           method: "POST",
           headers: {
@@ -122,7 +138,6 @@ function ProductDetails() {
       setComment("");
       setRating(5);
 
-      // Refresh reviews after submission
       await fetchReviews();
 
     } catch (err) {
@@ -131,6 +146,10 @@ function ProductDetails() {
       setSubmitting(false);
     }
   }
+
+  // ========================================
+  // LOADING AND ERROR
+  // ========================================
 
   if (loading) {
     return (
@@ -155,7 +174,10 @@ function ProductDetails() {
     );
   }
 
-  // Prepare seller's WhatsApp number
+  // ========================================
+  // WHATSAPP CONTACT DETAILS
+  // ========================================
+
   const whatsappNumber = (product.phone || "").replace(
     /\D/g,
     ""
@@ -166,7 +188,6 @@ function ProductDetails() {
       ? "91" + whatsappNumber
       : whatsappNumber;
 
-  // Prepare WhatsApp enquiry message
   const whatsappMessage = encodeURIComponent(
     `Hi ${product.sellerName}, I am interested in your product "${product.name}" listed on CampusCart. Is it still available?`
   );
@@ -174,20 +195,27 @@ function ProductDetails() {
   const whatsappLink =
     `https://wa.me/${formattedNumber}?text=${whatsappMessage}`;
 
-  // Check whether the logged-in student has already reviewed
+  // ========================================
+  // REVIEW CONDITIONS
+  // ========================================
+
   const alreadyReviewed = reviews.some(
     (review) =>
       review.studentEmail === loggedInUser?.email
   );
 
-  // Check whether logged-in student is the seller
   const isSeller =
     loggedInUser?.email === product.email;
+
+  // ========================================
+  // RENDER PRODUCT DETAILS
+  // ========================================
 
   return (
     <section className="product-details-page">
 
-      {/* Back Button */}
+      {/* BACK BUTTON */}
+
       <button
         className="back-button"
         onClick={() => navigate("/marketplace")}
@@ -197,7 +225,8 @@ function ProductDetails() {
 
       <div className="product-details-container">
 
-        {/* Product Image */}
+        {/* PRODUCT IMAGE */}
+
         <div className="product-details-image">
           <img
             src={
@@ -209,7 +238,8 @@ function ProductDetails() {
           />
         </div>
 
-        {/* Product Information */}
+        {/* PRODUCT INFORMATION */}
+
         <div className="product-details-info">
 
           <span className="product-category">
@@ -218,7 +248,6 @@ function ProductDetails() {
 
           <h1>{product.name}</h1>
 
-          {/* Product Availability Status */}
           <span
             className={
               product.status === "Sold"
@@ -233,7 +262,8 @@ function ProductDetails() {
             ₹{product.price}
           </h2>
 
-          {/* Average Rating */}
+          {/* AVERAGE RATING */}
+
           <div className="product-average-rating">
             <span className="rating-stars">
               {"★".repeat(Math.round(averageRating))}
@@ -262,7 +292,10 @@ function ProductDetails() {
 
       </div>
 
-      {/* Seller Information */}
+      {/* ========================================
+          SELLER INFORMATION
+      ======================================== */}
+
       <div className="seller-details-card">
 
         <h2>Seller Information</h2>
@@ -274,29 +307,61 @@ function ProductDetails() {
             <strong>{product.sellerName}</strong>
           </div>
 
-          <div>
-            <span>College Email</span>
-            <strong>{product.email}</strong>
-          </div>
+          {!token ? (
 
-          <div>
-            <span>USN</span>
-            <strong>{product.usn}</strong>
-          </div>
+            <div>
+              <span>College Email</span>
+              <strong>Login to view</strong>
+            </div>
 
-          <div>
-            <span>Contact Number</span>
-            <strong>{product.phone}</strong>
-          </div>
+          ) : (
+
+            <>
+              <div>
+                <span>College Email</span>
+                <strong>{product.email}</strong>
+              </div>
+
+              <div>
+                <span>USN</span>
+                <strong>{product.usn}</strong>
+              </div>
+
+              <div>
+                <span>Contact Number</span>
+                <strong>{product.phone}</strong>
+              </div>
+            </>
+
+          )}
 
         </div>
 
-        {/* Contact Seller Button */}
+        {/* CONTACT SELLER BUTTON */}
+
         {product.status === "Sold" ? (
+
           <div className="product-sold-message">
             This product has already been sold.
           </div>
+
+        ) : isSeller ? (
+
+          <div className="product-sold-message">
+            This is your own product.
+          </div>
+
+        ) : !token ? (
+
+          <button
+            className="contact-seller-btn"
+            onClick={() => navigate("/login")}
+          >
+            Login to Contact Seller
+          </button>
+
         ) : (
+
           <a
             href={whatsappLink}
             target="_blank"
@@ -305,16 +370,21 @@ function ProductDetails() {
           >
             Contact Seller on WhatsApp
           </a>
+
         )}
 
       </div>
 
-      {/* Product Reviews Section */}
+      {/* ========================================
+          PRODUCT REVIEWS
+      ======================================== */}
+
       <div className="reviews-section">
 
         <h2>⭐ Product Reviews & Ratings</h2>
 
         <div className="reviews-summary">
+
           <h1>{averageRating.toFixed(1)} / 5</h1>
 
           <div className="rating-stars">
@@ -323,26 +393,37 @@ function ProductDetails() {
           </div>
 
           <p>Based on {totalReviews} reviews</p>
+
         </div>
 
-        {/* Submit Review Form */}
+        {/* SUBMIT REVIEW FORM */}
+
         {!token ? (
+
           <div className="review-login-message">
+
             <p>Please login to write a review.</p>
 
             <button onClick={() => navigate("/login")}>
               Login to Review
             </button>
+
           </div>
+
         ) : isSeller ? (
+
           <p className="review-info-message">
             You cannot review your own product.
           </p>
+
         ) : alreadyReviewed ? (
+
           <p className="review-info-message">
             You have already submitted a review for this product.
           </p>
+
         ) : (
+
           <form
             className="review-form"
             onSubmit={handleReviewSubmit}
@@ -394,31 +475,39 @@ function ProductDetails() {
             )}
 
           </form>
+
         )}
 
-        {/* Display All Reviews */}
+        {/* DISPLAY ALL REVIEWS */}
+
         <div className="reviews-list">
 
           <h3>Student Reviews ({totalReviews})</h3>
 
           {reviews.length === 0 ? (
+
             <p className="no-reviews">
               No reviews yet. Be the first to review this product!
             </p>
+
           ) : (
+
             reviews.map((review) => (
+
               <div
                 className="review-card"
                 key={review._id}
               >
 
                 <div className="review-card-header">
+
                   <strong>{review.studentName}</strong>
 
                   <span className="rating-stars">
                     {"★".repeat(review.rating)}
                     {"☆".repeat(5 - review.rating)}
                   </span>
+
                 </div>
 
                 <p>{review.comment}</p>
@@ -430,7 +519,9 @@ function ProductDetails() {
                 </small>
 
               </div>
+
             ))
+
           )}
 
         </div>

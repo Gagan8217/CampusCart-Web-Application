@@ -28,6 +28,7 @@ function AdminDashboard() {
 
     const [deletingId, setDeletingId] = useState(null);
     const [updatingUserId, setUpdatingUserId] = useState(null);
+    const [deletingStudentId, setDeletingStudentId] = useState(null);
 
     const navigate = useNavigate();
 
@@ -56,7 +57,7 @@ function AdminDashboard() {
             }
 
             const response = await fetch(
-                "https://campuscart-backend-gfgb.onrender.com/api/admin/dashboard",
+                "http://localhost:5000/api/admin/dashboard",
                 {
                     method: "GET",
                     headers: {
@@ -113,7 +114,7 @@ function AdminDashboard() {
             }
 
             const response = await fetch(
-                "https://campuscart-backend-gfgb.onrender.com/api/admin/users",
+                "http://localhost:5000/api/admin/users",
                 {
                     method: "GET",
                     headers: {
@@ -170,7 +171,7 @@ function AdminDashboard() {
             }
 
             const response = await fetch(
-                "https://campuscart-backend-gfgb.onrender.com/api/admin/products",
+                "http://localhost:5000/api/admin/products",
                 {
                     method: "GET",
                     headers: {
@@ -308,7 +309,7 @@ function AdminDashboard() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `https://campuscart-backend-gfgb.onrender.com/api/admin/users/${student._id}/status`,
+                `http://localhost:5000/api/admin/users/${student._id}/status`,
                 {
                     method: "PATCH",
                     headers: {
@@ -359,6 +360,79 @@ function AdminDashboard() {
     }
 
     // ========================================
+    // PERMANENTLY DELETE STUDENT ACCOUNT
+    // ========================================
+
+    async function deleteStudent(student) {
+        if (!student || student.role === "admin") {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `PERMANENTLY DELETE ${student.name}'s account?\n\nThis will delete the student's account, their products and related data. This action cannot be undone.`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            setDeletingStudentId(student._id);
+            setStudentActionMessage("");
+            setUsersError("");
+
+            const token = localStorage.getItem("token");
+
+            const response = await fetch(
+                `http://localhost:5000/api/admin/users/${student._id}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+
+            const data = await response.json();
+
+            if (response.status === 401) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                navigate("/login");
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Failed to permanently delete student account."
+                );
+            }
+
+            setUsers((previousUsers) =>
+                previousUsers.filter((item) => item._id !== student._id)
+            );
+
+            setStudentActionMessage(
+                data.message || "Student account permanently deleted."
+            );
+
+            await Promise.all([
+                fetchDashboardData(),
+                fetchProducts()
+            ]);
+
+        } catch (err) {
+            console.error("PERMANENT STUDENT DELETE ERROR:", err);
+            setUsersError(
+                err.message || "Failed to permanently delete student account."
+            );
+
+        } finally {
+            setDeletingStudentId(null);
+        }
+    }
+
+    // ========================================
     // DELETE PRODUCT
     // ========================================
 
@@ -379,7 +453,7 @@ function AdminDashboard() {
             const token = localStorage.getItem("token");
 
             const response = await fetch(
-                `https://campuscart-backend-gfgb.onrender.com/api/admin/products/${productId}`,
+                `http://localhost:5000/api/admin/products/${productId}`,
                 {
                     method: "DELETE",
                     headers: {
@@ -882,25 +956,56 @@ function AdminDashboard() {
 
                                                 ) : (
 
-                                                    <button
-                                                        className={
-                                                            isActive
-                                                                ? "deactivate-user-btn"
-                                                                : "activate-user-btn"
-                                                        }
-                                                        disabled={
-                                                            updatingUserId === student._id
-                                                        }
-                                                        onClick={() =>
-                                                            toggleStudentStatus(student)
-                                                        }
-                                                    >
-                                                        {updatingUserId === student._id
-                                                            ? "Updating..."
-                                                            : isActive
-                                                                ? "Deactivate"
-                                                                : "Activate"}
-                                                    </button>
+                                                    <div style={{
+                                                        display: "flex",
+                                                        flexDirection: "column",
+                                                        gap: "8px",
+                                                        alignItems: "center"
+                                                    }}>
+                                                        <button
+                                                            className={
+                                                                isActive
+                                                                    ? "deactivate-user-btn"
+                                                                    : "activate-user-btn"
+                                                            }
+                                                            disabled={
+                                                                updatingUserId === student._id ||
+                                                                deletingStudentId === student._id
+                                                            }
+                                                            onClick={() =>
+                                                                toggleStudentStatus(student)
+                                                            }
+                                                        >
+                                                            {updatingUserId === student._id
+                                                                ? "Updating..."
+                                                                : isActive
+                                                                    ? "Deactivate"
+                                                                    : "Activate"}
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            className="admin-delete-product-btn"
+                                                            style={{
+                                                                backgroundColor: "#dc2626",
+                                                                color: "#ffffff",
+                                                                border: "none",
+                                                                padding: "8px 12px",
+                                                                borderRadius: "6px",
+                                                                cursor: "pointer",
+                                                                fontWeight: "600"
+                                                            }}
+                                                            disabled={
+                                                                deletingStudentId === student._id ||
+                                                                updatingUserId === student._id
+                                                            }
+                                                            onClick={() => deleteStudent(student)}
+                                                        >
+                                                            {deletingStudentId === student._id
+                                                                ? "Deleting..."
+                                                                : "Delete Account"}
+                                                        </button>
+                                                    </div>
 
                                                 )}
 

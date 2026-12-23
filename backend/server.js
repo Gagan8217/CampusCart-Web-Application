@@ -9,6 +9,7 @@ require("dotenv").config();
 
 const Product = require("./models/Product");
 const User = require("./models/User");
+const PasswordReset = require("./models/PasswordReset");
 
 const app = express();
 
@@ -19,7 +20,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// PASSWORD RESET ROUTES
 app.use("/api/password", require("./routes/passwordReset"));
 
 // ========================================
@@ -139,6 +139,15 @@ function getCloudinaryPublicId(imageUrl) {
 }
 
 // ========================================
+// STUDENT USN VALIDATION
+// ========================================
+
+function isValidKLEUSN(usn) {
+    const usnPattern = /^01FE\d{2}[A-Z]{3,4}\d{3}$/;
+    return usnPattern.test(usn);
+}
+
+// ========================================
 // STUDENT REGISTRATION API
 // ========================================
 
@@ -152,8 +161,37 @@ app.post("/api/register", async (req, res) => {
             });
         }
 
+        const normalizedName = name.trim();
         const normalizedEmail = email.trim().toLowerCase();
         const normalizedUSN = usn.trim().toUpperCase();
+
+        const emailPattern = /^[a-z0-9]+@kletech\.ac\.in$/i;
+
+        if (!emailPattern.test(normalizedEmail)) {
+            return res.status(400).json({
+                message: "Only official KLE Technological University email addresses are allowed."
+            });
+        }
+
+        if (!isValidKLEUSN(normalizedUSN)) {
+            return res.status(400).json({
+                message: "Invalid USN format."
+            });
+        }
+
+        const emailUSN = normalizedEmail.split("@")[0].toUpperCase();
+
+        if (emailUSN !== normalizedUSN) {
+            return res.status(400).json({
+                message: "College email and USN do not match."
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                message: "Password must contain at least 6 characters."
+            });
+        }
 
         const existingUser = await User.findOne({
             $or: [
@@ -171,7 +209,7 @@ app.post("/api/register", async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const newUser = new User({
-            name: name.trim(),
+            name: normalizedName,
             email: normalizedEmail,
             usn: normalizedUSN,
             password: hashedPassword
@@ -179,16 +217,15 @@ app.post("/api/register", async (req, res) => {
 
         await newUser.save();
 
-        res.status(201).json({
+        return res.status(201).json({
             message: "Registration successful!"
         });
 
     } catch (error) {
         console.error("REGISTRATION ERROR:", error);
 
-        res.status(500).json({
-            message: "Registration failed.",
-            error: error.message
+        return res.status(500).json({
+            message: "Registration failed. Please try again."
         });
     }
 });
@@ -288,24 +325,18 @@ app.get(
                 availableProducts,
                 soldProducts
             ] = await Promise.all([
-
                 User.countDocuments(),
-
                 Product.countDocuments(),
-
                 Product.countDocuments({
                     status: { $ne: "Sold" }
                 }),
-
                 Product.countDocuments({
                     status: "Sold"
                 })
-
             ]);
 
             res.status(200).json({
                 message: "Admin dashboard data fetched successfully!",
-
                 stats: {
                     totalUsers,
                     totalProducts,
@@ -427,6 +458,115 @@ app.patch(
 
             res.status(500).json({
                 message: "Failed to update student account status."
+            });
+        }
+    }
+);
+
+// ========================================
+// ADMIN: PERMANENTLY DELETE STUDENT ACCOUNT
+// ========================================
+
+app.delete(
+    "/api/admin/users/:id",
+    authenticateUser,
+    authorizeAdmin,
+    async (req, res) => {
+        try {
+            const { id } = req.params;
+
+            if (!mongoose.Types.ObjectId.isValid(id)) {
+                return res.status(400).json({
+                    message: "Invalid user ID."
+                });
+            }
+
+            const student = await User.findById(id);
+
+            if (!student) {
+                return res.status(404).json({
+                    message: "Student account not found."
+                });
+            }
+
+            if (student.role === "admin") {
+                return res.status(403).json({
+                    message: "Administrator accounts cannot be permanently deleted here."
+                });
+            }
+
+            const studentEmail = student.email;
+
+            const studentProducts = await Product.find({
+                email: studentEmail
+            }).select("_id image");
+
+            const productIds = studentProducts.map(
+                (product) => product._id
+            );
+
+            const cloudinaryPublicIds = studentProducts
+                .map((product) => getCloudinaryPublicId(product.image))
+                .filter(
+                    (publicId) =>
+                        publicId &&
+                        publicId.startsWith("campuscart/products/")
+                );
+
+            await Product.updateMany(
+                { "reviews.studentEmail": studentEmail },
+                {
+                    $pull: {
+                        reviews: { studentEmail: studentEmail }
+                    }
+                }
+            );
+
+            if (productIds.length > 0) {
+                await User.updateMany(
+                    {},
+                    {
+                        $pull: {
+                            wishlist: { $in: productIds },
+                            notifications: {
+                                productId: { $in: productIds }
+                            }
+                        }
+                    }
+                );
+            }
+
+            await Product.deleteMany({
+                email: studentEmail
+            });
+
+            await PasswordReset.deleteOne({
+                email: studentEmail
+            });
+
+            await User.findByIdAndDelete(id);
+
+            for (const publicId of cloudinaryPublicIds) {
+                try {
+                    await cloudinary.uploader.destroy(publicId);
+                } catch (imageError) {
+                    console.error(
+                        `CLOUDINARY IMAGE DELETE ERROR (${publicId}):`,
+                        imageError
+                    );
+                }
+            }
+
+            return res.status(200).json({
+                message: "Student account and related data permanently deleted successfully."
+            });
+
+        } catch (error) {
+            console.error("PERMANENT STUDENT DELETE ERROR:", error);
+
+            return res.status(500).json({
+                message: "Failed to permanently delete student account.",
+                error: error.message
             });
         }
     }
@@ -569,8 +709,6 @@ app.get("/api/my-products", authenticateUser, async (req, res) => {
 // WISHLIST APIs
 // ========================================
 
-// ADD PRODUCT TO WISHLIST
-
 app.post("/api/wishlist/:productId", authenticateUser, async (req, res) => {
     try {
         const { productId } = req.params;
@@ -623,8 +761,6 @@ app.post("/api/wishlist/:productId", authenticateUser, async (req, res) => {
     }
 });
 
-// GET LOGGED-IN STUDENT'S WISHLIST
-
 app.get("/api/wishlist", authenticateUser, async (req, res) => {
     try {
         const user = await User.findById(req.user._id)
@@ -651,8 +787,6 @@ app.get("/api/wishlist", authenticateUser, async (req, res) => {
         });
     }
 });
-
-// REMOVE PRODUCT FROM WISHLIST
 
 app.delete("/api/wishlist/:productId", authenticateUser, async (req, res) => {
     try {
@@ -687,8 +821,6 @@ app.delete("/api/wishlist/:productId", authenticateUser, async (req, res) => {
 // ========================================
 // PRODUCT REVIEWS APIs
 // ========================================
-
-// ADD PRODUCT REVIEW
 
 app.post(
     "/api/products/:id/reviews",
@@ -775,8 +907,6 @@ app.post(
     }
 );
 
-// GET ALL REVIEWS FOR A PRODUCT
-
 app.get("/api/products/:id/reviews", async (req, res) => {
     try {
         const { id } = req.params;
@@ -797,7 +927,6 @@ app.get("/api/products/:id/reviews", async (req, res) => {
         }
 
         const reviews = product.reviews || [];
-
         const totalReviews = reviews.length;
 
         const averageRating = totalReviews > 0
@@ -829,8 +958,6 @@ app.get("/api/products/:id/reviews", async (req, res) => {
 // ========================================
 // NOTIFICATION APIs
 // ========================================
-
-// GET ALL NOTIFICATIONS
 
 app.get("/api/notifications", authenticateUser, async (req, res) => {
     try {
@@ -866,8 +993,6 @@ app.get("/api/notifications", authenticateUser, async (req, res) => {
         });
     }
 });
-
-// MARK INDIVIDUAL NOTIFICATION AS READ
 
 app.put(
     "/api/notifications/:notificationId/read",
@@ -908,8 +1033,6 @@ app.put(
         }
     }
 );
-
-// MARK ALL NOTIFICATIONS AS READ
 
 app.put(
     "/api/notifications/read-all",
